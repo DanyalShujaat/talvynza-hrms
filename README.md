@@ -1,59 +1,63 @@
 # Talvynza HRMS
 
-Talvynza brings employee records, attendance, leave, payroll, recruitment, and workplace requests into one workspace. Administrators manage the organization, managers review their teams, and employees use My Space for their own records and requests.
+A workspace for employee records, recruitment, attendance, leave, payroll, and workplace requests. Administrators manage the organization, managers review their teams, and employees use My Space for their own records and requests.
+
+![Talvynza administrator dashboard showing workforce metrics and pending work](apps/web/shots/admin_home.png)
+
+## Run the demo
+
+Install Python 3.12 and Node.js 22.12 or newer. From the repository root, create the virtual environment and install the web dependencies.
+
+```sh
+python -m venv apps/api/.venv
+npm --prefix apps/web ci
+```
+
+On Windows in PowerShell:
+
+```powershell
+apps/api/.venv/Scripts/python.exe -m pip install -e "./apps/api[dev]"
+apps/api/.venv/Scripts/python.exe scripts/run_demo.py
+```
+
+On macOS or Linux:
+
+```sh
+apps/api/.venv/bin/python -m pip install -e './apps/api[dev]'
+apps/api/.venv/bin/python scripts/run_demo.py
+```
+
+Open <http://localhost:5180>. The demo creates fictional accounts and saves its SQLite database, uploads, and logs in `.local/demo`. Run the same command to reopen it.
+
+For the container-based development stack, copy [.env.example](.env.example) to `.env`, set the local secrets, and run `docker compose up --build`. The web app listens on port 8080.
 
 ## Project guide
 
 | Guide | What it covers |
 | --- | --- |
-| [System design](docs/architecture/system-design.md) | Application boundaries, data ownership, and the production topology |
-| [Workflow diagrams](docs/product/workflows.md) | Onboarding, attendance, requests, payroll, and offboarding |
-| [Business rules](docs/product/business-rules.md) | Validation rules and lifecycle transitions |
-| [Security and privacy](docs/architecture/security-privacy.md) | Tenant isolation, authentication, permissions, and sensitive data |
+| [Product workflows](docs/product/workflows.md) | Onboarding, attendance, requests, payroll, and offboarding |
+| [Business rules](docs/product/business-rules.md) | Validation and state changes |
+| [Permission matrix](docs/product/permission-matrix.md) | Access by role |
+| [System design](docs/architecture/system-design.md) | Application boundaries, data ownership, and production |
+| [Security and privacy](docs/architecture/security-privacy.md) | Tenant isolation, authentication, and sensitive data |
 | [Database relationships](docs/database/erd.md) | Key records and their relationships |
 | [API schema](docs/api/openapi.json) | Request and response contracts |
-| [Testing](docs/product/testing.md) | API and browser verification |
-| [Changelog](CHANGELOG.md) | Named releases and changes |
+| [Known limitations](docs/product/known-limitations.md) | Supported workflows and open gaps |
+| [Changelog](CHANGELOG.md) | Releases and changes |
 
-## Repository layout
-
-| Path | Contents |
-| --- | --- |
-| `apps/api` | FastAPI, SQLAlchemy, Alembic migrations, and API tests |
-| `apps/web` | React, TypeScript, Vite, and Playwright browser tests |
-| `packages/shared-types` | Shared TypeScript contracts |
-| `infrastructure/docker` | Container build and reverse proxy configuration |
-| `docs` | Architecture, database, product, and API references |
-| `scripts` | Local demo and repository utilities |
-
-## Run locally
-
-Install Python 3.12 and Node.js. From the repository root in PowerShell:
-
-```powershell
-python -m venv apps/api/.venv
-apps/api/.venv/Scripts/python.exe -m pip install -e "./apps/api[dev]"
-npm --prefix apps/web ci
-apps/api/.venv/Scripts/python.exe scripts/run_demo.py
-```
-
-Open <http://localhost:5180>. The demo keeps fictional accounts and data in `.local/demo`. Use the same command to reopen the existing demo.
-
-For a container-based development stack, copy `.env.example` to `.env`, set the local secrets, and run `docker compose up --build`. The web app listens on port 8080.
+The [API](apps/api) uses FastAPI, SQLAlchemy, and Alembic. The [web app](apps/web) uses React, TypeScript, and Vite. Shared API types live in [packages/shared-types](packages/shared-types).
 
 ## Verify changes
 
-```powershell
-Push-Location apps/api
-.venv/Scripts/python.exe -m pytest -q
-Pop-Location
+Run the API tests from `apps/api` with the virtual environment's Python using `python -m pytest -q`. From the repository root, run the web unit tests and build.
+
+```sh
 npm --prefix apps/web test
 npm --prefix apps/web run build
-npm --prefix apps/web run e2e
 ```
 
-Install the Chromium test browser with `npx playwright install chromium` from `apps/web` before the first browser run.
+For browser tests, run `npx playwright install chromium` and `npm run e2e` from `apps/web`. See the [testing guide](docs/product/testing.md) for configuration and test coverage.
 
 ## Production
 
-Production serves the web app through Vercel and the API through Railway. The web app forwards `/api/*` to the API so sessions use the web origin. The Railway API container applies Alembic migrations before starting. Keep production configuration and credentials in the hosting environments. See [system design](docs/architecture/system-design.md#production-and-release) for the release sequence.
+Vercel serves the web app and forwards `/api/*` to the API on Railway. The API container applies Alembic migrations before startup. Keep production configuration in the hosting environments. See the [release sequence](docs/architecture/system-design.md#production-and-release).
